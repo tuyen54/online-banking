@@ -19,6 +19,14 @@ export class AccountService {
     return this.http.get<BankAccount>(`${this.baseUrl}/api/accounts/${accountId}`);
   }
 
+  getFullAccountNumber(
+    accountId: string
+  ): Observable<{ accountNumber: string }> {
+    return this.http.get<{ accountNumber: string }>(
+      `${this.baseUrl}/api/accounts/${accountId}/number`
+    );
+  }
+
   openAccount(request: AccountCreationRequest): Observable<BankAccount> {
     return this.http.post<BankAccount>(`${this.baseUrl}/api/accounts`, request);
   }

@@ -47,6 +47,12 @@ export class KeycloakService {
     });
   }
 
+  async register(redirectUri?: string): Promise<void> {
+    await this.keycloak.register({
+      redirectUri: redirectUri || window.location.origin
+    });
+  }
+
   async logout(): Promise<void> {
     await this.keycloak.logout({
       redirectUri: window.location.origin

@@ -254,25 +254,27 @@ export class CustomerTransferComponent implements OnInit {
     if (!this.request.sourceAccountId || !this.request.destinationAccountNumber) {
       return false;
     }
+
+    // Số tài khoản nhận phải có từ 10 đến 20 chữ số
+    if (!/^\d{10,20}$/.test(this.request.destinationAccountNumber.trim())) {
+      return false;
+    }
+
     if (!this.request.amount || this.request.amount <= 0) {
       return false;
     }
-    if (this.selectedSourceAccount && this.request.amount > Number(this.selectedSourceAccount.balance)) {
-      return false;
-    }
+
     return true;
   }
 
   reviewTransfer(): void {
     this.errorMessage = null;
+
     if (!this.selectedSourceAccount) {
       this.errorMessage = 'Vui lòng chọn tài khoản nguồn.';
       return;
     }
-    if (this.request.amount > Number(this.selectedSourceAccount.balance)) {
-      this.errorMessage = 'Số dư tài khoản không đủ để thực hiện giao dịch này.';
-      return;
-    }
+
     this.showConfirmModal = true;
   }
 

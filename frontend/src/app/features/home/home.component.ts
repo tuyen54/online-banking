@@ -18,10 +18,27 @@ import { AuthService } from '../../core/auth/auth.service';
 
         <div class="auth-box mt-4">
           <div *ngIf="!(authService.authState$ | async)?.isAuthenticated">
-            <button class="btn btn-primary btn-lg" (click)="login()">
-              Đăng nhập qua Keycloak
-            </button>
-            <p class="form-text mt-2">Hệ thống chuyển hướng an toàn đến cổng đăng nhập xác thực tập trung Keycloak SSO.</p>
+
+            <div class="auth-buttons">
+
+              <button
+                class="btn btn-primary btn-lg"
+                (click)="login()">
+                Đăng nhập
+              </button>
+
+              <button
+                class="btn btn-outline btn-lg"
+                (click)="register()">
+                Đăng ký tài khoản
+              </button>
+
+            </div>
+
+            <p class="form-text mt-2">
+              Đăng nhập hoặc tạo tài khoản mới để sử dụng dịch vụ ngân hàng trực tuyến.
+            </p>
+
           </div>
 
           <div *ngIf="(authService.authState$ | async)?.isAuthenticated as isAuth">
@@ -42,6 +59,9 @@ import { AuthService } from '../../core/auth/auth.service';
     .hero-icon { font-size: 4rem; margin-bottom: 16px; }
     .hero-subtitle { font-size: 1.1rem; color: #4b5563; max-width: 650px; margin: 0 auto; }
     .btn-lg { padding: 12px 28px; font-size: 1.1rem; }
+    .auth-buttons { display: flex; justify-content: center; align-items: center; gap: 15px; flex-wrap: wrap; }
+    .btn-outline { background: white; color: #2563eb; border: 1px solid #2563eb; }
+    .btn-outline:hover { background: #eff6ff; }
     .mt-4 { margin-top: 28px; }
     .mt-2 { margin-top: 8px; }
   `]
@@ -58,6 +78,10 @@ export class HomeComponent implements OnInit {
 
   login(): void {
     this.authService.login();
+  }
+
+  register(): void {
+    this.authService.register();
   }
 
   navigateToDashboard(): void {

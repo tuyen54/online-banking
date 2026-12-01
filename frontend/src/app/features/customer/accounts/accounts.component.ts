@@ -50,7 +50,31 @@ import { MaskAccountPipe } from '../../../shared/pipes/mask-account.pipe';
 
             <div class="account-number-display">
               <span class="label">Số tài khoản</span>
-              <span class="number font-mono">{{ acc.maskedAccountNumber | maskAccount }}</span>
+
+              <div class="number-row">
+                <span class="number font-mono">
+                  {{
+                    visibleAccountIds.has(acc.id)
+                      ? revealedAccountNumbers[acc.id]
+                      : (acc.maskedAccountNumber | maskAccount)
+                  }}
+                </span>
+
+                <button
+                  type="button"
+                  class="btn-eye"
+                  [disabled]="revealingAccountIds.has(acc.id)"
+                  [attr.aria-label]="visibleAccountIds.has(acc.id)
+                    ? 'Ẩn số tài khoản'
+                    : 'Hiện số tài khoản'"
+                  [title]="visibleAccountIds.has(acc.id)
+                    ? 'Ẩn số tài khoản'
+                    : 'Hiện số tài khoản'"
+                  (click)="toggleAccountNumber(acc)">
+
+                  {{ visibleAccountIds.has(acc.id) ? '🙈' : '👁' }}
+                </button>
+              </div>
             </div>
 
             <div class="account-balance-display">
@@ -134,6 +158,11 @@ import { MaskAccountPipe } from '../../../shared/pipes/mask-account.pipe';
     .font-bold { font-weight: 700; }
     .text-primary { color: #1a56db; }
     .mt-3 { margin-top: 12px; }
+
+    .number-row { display: flex; align-items: center; gap: 10px; }
+    .btn-eye { border: none; background: transparent; cursor: pointer; font-size: 18px; padding: 4px 7px; border-radius: 6px; }
+    .btn-eye:hover { background: #e5e7eb; }
+    .btn-eye:disabled { cursor: wait; opacity: 0.5; }
   `]
 })
 export class CustomerAccountsComponent implements OnInit {
@@ -143,6 +172,15 @@ export class CustomerAccountsComponent implements OnInit {
   selectedAccount: BankAccount | null = null;
   loading = true;
   errorMessage: string | null = null;
+
+  // Các số tài khoản đã được lấy từ Backend
+  revealedAccountNumbers: Record<string, string> = {};
+
+  // Những tài khoản đang được hiển thị số đầy đủ
+  visibleAccountIds = new Set<string>();
+
+  // Những tài khoản đang gọi API
+  revealingAccountIds = new Set<string>();
 
   ngOnInit(): void {
     this.loadAccounts();
@@ -160,6 +198,63 @@ export class CustomerAccountsComponent implements OnInit {
       error: () => {
         this.errorMessage = 'Không thể tải danh sách tài khoản. Vui lòng thử lại sau.';
         this.loading = false;
+      }
+    });
+  }
+
+  toggleAccountNumber(account: BankAccount): void {
+    const accountId = account.id;
+
+    // Nếu đang hiện thì chuyển sang ẩn
+    if (this.visibleAccountIds.has(accountId)) {
+      const next = new Set(this.visibleAccountIds);
+      next.delete(accountId);
+      this.visibleAccountIds = next;
+      return;
+    }
+
+    // Nếu đã lấy số đầy đủ trước đó thì hiện lại
+    if (this.revealedAccountNumbers[accountId]) {
+      this.visibleAccountIds = new Set([
+        ...this.visibleAccountIds,
+        accountId
+      ]);
+      return;
+    }
+
+    // Không gửi nhiều request cùng lúc cho một tài khoản
+    if (this.revealingAccountIds.has(accountId)) {
+      return;
+    }
+
+    this.revealingAccountIds = new Set([
+      ...this.revealingAccountIds,
+      accountId
+    ]);
+
+    this.accountService.getFullAccountNumber(accountId).subscribe({
+      next: (response) => {
+        this.revealedAccountNumbers = {
+          ...this.revealedAccountNumbers,
+          [accountId]: response.accountNumber
+        };
+
+        this.visibleAccountIds = new Set([
+          ...this.visibleAccountIds,
+          accountId
+        ]);
+
+        const next = new Set(this.revealingAccountIds);
+        next.delete(accountId);
+        this.revealingAccountIds = next;
+      },
+
+      error: () => {
+        const next = new Set(this.revealingAccountIds);
+        next.delete(accountId);
+        this.revealingAccountIds = next;
+
+        this.errorMessage = 'Không thể xem số tài khoản. Vui lòng thử lại.';
       }
     });
   }

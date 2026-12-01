@@ -173,6 +173,41 @@ public class AccountManagementService {
         return AccountResponse.from(account);
     }
 
+    /**
+     * Reveal the full account number for its authenticated owner.
+     */
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public String getMyFullAccountNumber(UUID accountId, Jwt customerJwt) {
+        String sub = customerJwt.getSubject();
+
+        UserProfile profile = userProfileRepository.findByKeycloakUserId(sub)
+                .orElseThrow(() -> new AccessDeniedException("User profile not found"));
+
+        if (profile.getProfileStatus() != ProfileStatus.ACTIVE) {
+            throw new AccessDeniedException("Banking profile is not active");
+        }
+
+        BankAccount account = bankAccountRepository
+                .findByIdAndOwnerKeycloakUserId(accountId, sub)
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Account not found or unauthorized"
+                ));
+
+        auditService.logSecurityEvent(
+                "ACCOUNT_NUMBER_REVEALED",
+                sub,
+                customerJwt.getClaimAsString("preferred_username"),
+                "GET",
+                "/api/accounts/" + accountId + "/number",
+                200,
+                null,
+                "Customer revealed their own bank account number"
+        );
+
+        return account.getAccountNumber();
+    }
+
     // ─────────────────────────────────────────────────────────────
     // Administrative Account Management (ADMIN role only)
     // ─────────────────────────────────────────────────────────────

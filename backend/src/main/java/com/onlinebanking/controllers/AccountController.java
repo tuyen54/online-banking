@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
 
 /**
  * Controller for customer bank account lifecycle and access.
@@ -69,5 +70,24 @@ public class AccountController {
             JwtAuthenticationToken authentication) {
         AccountResponse response = accountManagementService.getMyAccountDetails(accountId, authentication.getToken());
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Reveal full account number for the authenticated owner.
+     */
+    @GetMapping("/{accountId}/number")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<Map<String, String>> getFullAccountNumber(
+            @PathVariable UUID accountId,
+            JwtAuthenticationToken authentication) {
+
+        String accountNumber = accountManagementService.getMyFullAccountNumber(
+                accountId,
+                authentication.getToken()
+        );
+
+        return ResponseEntity.ok(
+                Map.of("accountNumber", accountNumber)
+        );
     }
 }

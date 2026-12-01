@@ -87,6 +87,10 @@ export class AuthService {
     return this.keycloakService.login(redirectUri);
   }
 
+  register(redirectUri?: string): Promise<void> {
+    return this.keycloakService.register(redirectUri);
+  }
+
   logout(): Promise<void> {
     return this.keycloakService.logout();
   }

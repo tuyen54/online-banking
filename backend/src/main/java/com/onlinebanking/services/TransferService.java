@@ -198,7 +198,7 @@ public class TransferService {
                     null,
                     String.format("Transfer rejected: balance %s < requested %s", lockedSource.getBalance(), amount)
             );
-            throw new IllegalArgumentException("Insufficient balance in source account");
+            throw new IllegalArgumentException("Số dư tài khoản nguồn không đủ.");
         }
 
         // 5. Debit & Credit Balance Execution
